@@ -1,0 +1,221 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private driver profile linked to an authenticated account.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Driver callsign displayed on races and leaderboards.",
+          "minLength": 2,
+          "maxLength": 24,
+          "pattern": "^[a-zA-Z0-9 _\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "Private user email address.",
+          "maxLength": 160
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last update timestamp."
+        }
+      },
+      "required": ["uid", "displayName", "createdAt", "updatedAt"]
+    },
+    "GarageConfig": {
+      "title": "GarageConfig",
+      "description": "Saved custom vehicle configuration owned by a driver.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "vehicleName": {
+          "type": "string",
+          "description": "Custom vehicle nickname.",
+          "minLength": 2,
+          "maxLength": 28
+        },
+        "chassis": {
+          "type": "string",
+          "enum": ["interceptor", "apex_f1", "torque_muscle", "rally_spec"],
+          "description": "Vehicle body class."
+        },
+        "paintColor": {
+          "type": "string",
+          "pattern": "^#[0-9a-fA-F]{6}$",
+          "maxLength": 7,
+          "description": "Primary body hex paint color."
+        },
+        "accentColor": {
+          "type": "string",
+          "pattern": "^#[0-9a-fA-F]{6}$",
+          "maxLength": 7,
+          "description": "Livery accent hex color."
+        },
+        "finish": {
+          "type": "string",
+          "enum": ["metallic", "matte", "gloss"],
+          "description": "Surface material finish."
+        },
+        "livery": {
+          "type": "string",
+          "enum": ["clean", "stripes", "flash", "apex"],
+          "description": "Body decal pattern."
+        },
+        "spoiler": {
+          "type": "string",
+          "enum": ["none", "lip", "gt_wing", "twin"],
+          "description": "Rear wing style."
+        },
+        "rims": {
+          "type": "string",
+          "enum": ["alloy", "deep_dish", "carbon", "gold_rally"],
+          "description": "Wheel rim finish style."
+        },
+        "glowColor": {
+          "type": "string",
+          "enum": ["off", "amber", "cyan", "crimson", "emerald"],
+          "description": "Exhaust and underglow accent."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last update timestamp."
+        }
+      },
+      "required": [
+        "ownerId",
+        "vehicleName",
+        "chassis",
+        "paintColor",
+        "accentColor",
+        "finish",
+        "livery",
+        "spoiler",
+        "rims",
+        "glowColor",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "LeaderboardEntry": {
+      "title": "LeaderboardEntry",
+      "description": "Immutable completed race record shown on real-time global leaderboards.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Driver Firebase Auth UID.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "driverName": {
+          "type": "string",
+          "description": "Public driver callsign.",
+          "minLength": 2,
+          "maxLength": 24,
+          "pattern": "^[a-zA-Z0-9 _\\-]+$"
+        },
+        "trackId": {
+          "type": "string",
+          "enum": ["coastal_sunset", "alpine_dawn", "metro_night"],
+          "description": "Track identifier."
+        },
+        "chassis": {
+          "type": "string",
+          "enum": ["interceptor", "apex_f1", "torque_muscle", "rally_spec"],
+          "description": "Vehicle chassis used."
+        },
+        "paintColor": {
+          "type": "string",
+          "pattern": "^#[0-9a-fA-F]{6}$",
+          "maxLength": 7,
+          "description": "Primary body color hex."
+        },
+        "finishTimeMs": {
+          "type": "integer",
+          "description": "Elapsed race duration in milliseconds (15000-600000)."
+        },
+        "topSpeedKmh": {
+          "type": "integer",
+          "description": "Peak speed reached in km/h (50-520)."
+        },
+        "score": {
+          "type": "integer",
+          "description": "Total race score including drift, boost, and position bonus (1-50000)."
+        },
+        "placement": {
+          "type": "integer",
+          "description": "Final race rank (1-8)."
+        },
+        "bestLapMs": {
+          "type": "integer",
+          "description": "Fastest single lap duration in milliseconds (4000-300000)."
+        },
+        "roomId": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 32,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Race room identifier."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of completion."
+        }
+      },
+      "required": [
+        "ownerId",
+        "driverName",
+        "trackId",
+        "chassis",
+        "paintColor",
+        "finishTimeMs",
+        "topSpeedKmh",
+        "score",
+        "placement",
+        "roomId",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "UserProfile" },
+      "description": "Private user profiles isolated to the document owner."
+    },
+    "/garages/{userId}": {
+      "schema": { "$ref": "GarageConfig" },
+      "description": "Private saved vehicle customization per driver."
+    },
+    "/leaderboard/{entryId}": {
+      "schema": { "$ref": "LeaderboardEntry" },
+      "description": "Public real-time race leaderboard records (no PII)."
+    }
+  }
+}

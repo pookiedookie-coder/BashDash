@@ -1,0 +1,6 @@
+{
+  "name": "Apex Dash",
+  "description": "Multiplayer 3D racing car dash game with customizable vehicles, live WebSocket lobbies, and real-time leaderboards.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

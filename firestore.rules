@@ -1,0 +1,168 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global safety net: default deny everything
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidHexColor(c) {
+      return c is string && c.size() == 7 && c.matches('^#[0-9a-fA-F]{6}$');
+    }
+
+    function isValidDriverName(name) {
+      return name is string && name.size() >= 2 && name.size() <= 24 && name.matches('^[a-zA-Z0-9 _\\-]+$');
+    }
+
+    function isValidChassis(ch) {
+      return ch is string && ch in ['interceptor', 'apex_f1', 'torque_muscle', 'rally_spec'];
+    }
+
+    function isValidTrackId(t) {
+      return t is string && t in ['coastal_sunset', 'alpine_dawn', 'metro_night'];
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll(['uid', 'displayName', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'email', 'createdAt', 'updatedAt'])
+        && isValidId(data.uid)
+        && data.uid == userId
+        && isValidDriverName(data.displayName)
+        && (!('email' in data) || (data.email is string && data.email.size() <= 160))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidGarageConfig(data, userId) {
+      return data.keys().hasAll([
+          'ownerId', 'vehicleName', 'chassis', 'paintColor', 'accentColor',
+          'finish', 'livery', 'spoiler', 'rims', 'glowColor', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'vehicleName', 'chassis', 'paintColor', 'accentColor',
+          'finish', 'livery', 'spoiler', 'rims', 'glowColor', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.ownerId)
+        && data.ownerId == userId
+        && data.vehicleName is string && data.vehicleName.size() >= 2 && data.vehicleName.size() <= 28
+        && isValidChassis(data.chassis)
+        && isValidHexColor(data.paintColor)
+        && isValidHexColor(data.accentColor)
+        && data.finish is string && data.finish in ['metallic', 'matte', 'gloss']
+        && data.livery is string && data.livery in ['clean', 'stripes', 'flash', 'apex']
+        && data.spoiler is string && data.spoiler in ['none', 'lip', 'gt_wing', 'twin']
+        && data.rims is string && data.rims in ['alloy', 'deep_dish', 'carbon', 'gold_rally']
+        && data.glowColor is string && data.glowColor in ['off', 'amber', 'cyan', 'crimson', 'emerald']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidLeaderboardEntry(data) {
+      return data.keys().hasAll([
+          'ownerId', 'driverName', 'trackId', 'chassis', 'paintColor',
+          'finishTimeMs', 'topSpeedKmh', 'score', 'placement', 'roomId', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'driverName', 'trackId', 'chassis', 'paintColor',
+          'finishTimeMs', 'topSpeedKmh', 'score', 'placement', 'roomId', 'createdAt', 'bestLapMs'
+        ])
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && isValidDriverName(data.driverName)
+        && isValidTrackId(data.trackId)
+        && isValidChassis(data.chassis)
+        && isValidHexColor(data.paintColor)
+        && data.finishTimeMs is int && data.finishTimeMs >= 15000 && data.finishTimeMs <= 600000
+        && data.topSpeedKmh is int && data.topSpeedKmh >= 50 && data.topSpeedKmh <= 520
+        && data.score is int && data.score >= 1 && data.score <= 50000
+        && data.placement is int && data.placement >= 1 && data.placement <= 8
+        && (!('bestLapMs' in data) || (data.bestLapMs is int && data.bestLapMs >= 4000 && data.bestLapMs <= 300000))
+        && data.roomId is string && data.roomId.size() >= 2 && data.roomId.size() <= 32 && data.roomId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.createdAt is timestamp;
+    }
+
+    // Private driver profiles (PII strictly isolated to owner)
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+      allow create: if isVerifiedUser()
+        && isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'email', 'updatedAt']);
+      allow delete: if false;
+    }
+
+    // Private saved vehicle configurations (owner-only)
+    match /garages/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+      allow create: if isVerifiedUser()
+        && isValidId(userId)
+        && isOwner(userId)
+        && isValidGarageConfig(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(userId)
+        && isOwner(userId)
+        && isValidGarageConfig(incoming(), userId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'vehicleName', 'chassis', 'paintColor', 'accentColor',
+          'finish', 'livery', 'spoiler', 'rims', 'glowColor', 'updatedAt'
+        ]);
+      allow delete: if isVerifiedUser() && isValidId(userId) && isOwner(userId);
+    }
+
+    // Public global real-time race leaderboard (no PII, immutable records)
+    match /leaderboard/{entryId} {
+      allow get: if isValidId(entryId);
+      allow list: if resource.data.score >= 1;
+      allow create: if isVerifiedUser()
+        && isValidId(entryId)
+        && isValidLeaderboardEntry(incoming())
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isVerifiedUser()
+        && isValidId(entryId)
+        && existing().ownerId == request.auth.uid;
+    }
+  }
+}
